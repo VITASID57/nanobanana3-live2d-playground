@@ -1657,8 +1657,22 @@
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     const cw = Math.max(1, rect.width);
     const ch = Math.max(1, rect.height);
-    const fitScale = Math.min(cw / W, ch / H) * 0.96;
-    return { cw, ch, dpr, scale: fitScale * state.zoom, offsetX: state.panX, offsetY: state.panY };
+    const isMobile = window.innerWidth <= 960;
+    let fitScale = Math.min(cw / W, ch / H) * 0.96;
+    let extraOffY = 0;
+    if (isMobile) {
+      if (state.proPanelOpen) {
+        // Keep Dudu's full head, braids & bust clearly visible in the upper 52% above the mobile Pro bottom sheet!
+        const availH = Math.max(160, ch * 0.54);
+        fitScale = Math.min(cw / W, availH / H) * 0.98;
+        extraOffY = -ch * 0.215;
+      } else {
+        const availH = Math.max(200, ch - 68);
+        fitScale = Math.min(cw / W, availH / H) * 0.96;
+        extraOffY = -18;
+      }
+    }
+    return { cw, ch, dpr, scale: fitScale * state.zoom, offsetX: state.panX, offsetY: state.panY + extraOffY };
   }
 
   function resizeCanvases() {
@@ -1726,10 +1740,10 @@
     requestAnimationFrame(() => requestAnimationFrame(() => shutterFlash.classList.remove('flash')));
 
     const outW = 900;
-    const outH = 1140;
+    const outH = 1240;
     const pad = 42;
     const photoW = outW - pad * 2;
-    const photoH = 920;
+    const photoH = 1020;
 
     const c = document.createElement('canvas');
     c.width = outW;
@@ -1754,29 +1768,47 @@
     ctx.roundRect(pad, pad, photoW, photoH, 14);
     ctx.clip();
 
-    // Backdrop fill
-    const bgGrad = ctx.createRadialGradient(outW * 0.5, pad + photoH * 0.34, 40, outW * 0.5, pad + photoH * 0.5, 620);
+    // Backdrop fill (seamlessly matches dark starry space on ultra-narrow mobile viewports)
+    const bgGrad = ctx.createRadialGradient(outW * 0.5, pad + photoH * 0.34, 40, outW * 0.5, pad + photoH * 0.5, 680);
     bgGrad.addColorStop(0, '#1a2852');
     bgGrad.addColorStop(1, '#060914');
     ctx.fillStyle = bgGrad;
     ctx.fillRect(pad, pad, photoW, photoH);
 
-    // Center-crop live canvases cleanly into photo window
+    // Frame exact character bounding box (0,0)-(W,H) so head & braids are NEVER cropped on mobile or desktop!
+    const view = getViewMetrics();
     const srcW = glCanvas.width;
     const srcH = glCanvas.height;
+    const [tlX, tlY] = worldToScreen(0, 0, view);
+    const [brX, brY] = worldToScreen(W, H, view);
+    const cx0 = tlX * view.dpr;
+    const cy0 = tlY * view.dpr;
+    const cx1 = brX * view.dpr;
+    const cy1 = brY * view.dpr;
+    const charH = Math.max(1, cy1 - cy0);
     const targetAspect = photoW / photoH;
-    const srcAspect = srcW / srcH;
-    let sx = 0, sy = 0, sw = srcW, sh = srcH;
-    if (srcAspect > targetAspect) {
-      sw = srcH * targetAspect;
-      sx = (srcW - sw) * 0.5;
-    } else {
-      sh = srcW / targetAspect;
-      sy = (srcH - sh) * 0.5;
-    }
-    ctx.drawImage(bgFxCanvas, sx, sy, sw, sh, pad, pad, photoW, photoH);
-    ctx.drawImage(glCanvas,   sx, sy, sw, sh, pad, pad, photoW, photoH);
-    ctx.drawImage(fgFxCanvas, sx, sy, sw, sh, pad, pad, photoW, photoH);
+
+    // Slight top headroom (2%) so crown halo & twin-braid rings breathe nicely
+    const sh = charH * 1.03;
+    const sw = sh * targetAspect;
+    const sx = (cx0 + cx1) * 0.5 - sw * 0.5;
+    const sy = cy0 - charH * 0.015;
+
+    const csx = Math.max(0, sx);
+    const csy = Math.max(0, sy);
+    const cex = Math.min(srcW, sx + sw);
+    const cey = Math.min(srcH, sy + sh);
+    const csw = Math.max(1, cex - csx);
+    const csh = Math.max(1, cey - csy);
+    const scaleToOut = photoH / sh;
+    const dx = pad + (csx - sx) * scaleToOut;
+    const dy = pad + (csy - sy) * scaleToOut;
+    const dw = csw * scaleToOut;
+    const dh = csh * scaleToOut;
+
+    ctx.drawImage(bgFxCanvas, csx, csy, csw, csh, dx, dy, dw, dh);
+    ctx.drawImage(glCanvas,   csx, csy, csw, csh, dx, dy, dw, dh);
+    ctx.drawImage(fgFxCanvas, csx, csy, csw, csh, dx, dy, dw, dh);
     ctx.restore();
 
     // Caption area at bottom of Polaroid
@@ -1927,7 +1959,7 @@
 
   stageWrap.addEventListener('pointerdown', e => {
     if (state.exploded) return;
-    if (e.target.closest('.jelly-toolbar, .toy-dock, .music-pill, .explode-stage, .speech-bubble')) return;
+    if (e.target.closest('.jelly-toolbar, .toy-dock, .music-pill, .explode-stage, .speech-bubble, .mobile-pro-bar, .left-panel, .right-panel')) return;
     stageWrap.setPointerCapture(e.pointerId);
     state.pointerInStage = true;
     state.pointerDown = true;
@@ -2297,12 +2329,23 @@
 
   // Pro Panel Toggle (collapsed by default for clean shareable playground!)
   const btnProPanel = document.getElementById('btnProPanel');
-  btnProPanel.addEventListener('click', () => {
-    state.proPanelOpen = !state.proPanelOpen;
+  function setProPanelOpen(open) {
+    state.proPanelOpen = !!open;
     appEl.classList.toggle('play-mode', !state.proPanelOpen);
     btnProPanel.classList.toggle('active', state.proPanelOpen);
     setTimeout(resizeCanvases, 300);
     resizeCanvases();
+  }
+  btnProPanel.addEventListener('click', () => setProPanelOpen(!state.proPanelOpen));
+
+  const btnMobileProClose = document.getElementById('btnMobileProClose');
+  if (btnMobileProClose) btnMobileProClose.addEventListener('click', () => setProPanelOpen(false));
+  document.querySelectorAll('#mobileProBar .mob-tab').forEach(tab => {
+    tab.addEventListener('click', () => {
+      const isRight = tab.dataset.mobtab === 'right';
+      appEl.classList.toggle('mob-pro-right', isRight);
+      document.querySelectorAll('#mobileProBar .mob-tab').forEach(b => b.classList.toggle('active', b === tab));
+    });
   });
 
   // Music Rhythm Mode

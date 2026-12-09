@@ -452,6 +452,22 @@
   const btnAnatHeartPulse = document.getElementById('btnAnatHeart');
   if (btnAnatHeartPulse) btnAnatHeartPulse.addEventListener('click', triggerHeartBurst);
 
+  // Mobile-only HUD drawer toggle (keeps 3D canvas 100% unobstructed by default on phones!)
+  const btnAnatMobileHud = document.getElementById('btnAnatMobileHud');
+  const btnAnatMobileClose = document.getElementById('btnAnatMobileClose');
+  function setMobileAnatHud(open) {
+    stage.classList.toggle('mob-hud-open', !!open);
+    if (btnAnatMobileHud) btnAnatMobileHud.classList.toggle('active', !!open);
+  }
+  if (btnAnatMobileHud) {
+    btnAnatMobileHud.addEventListener('click', () => {
+      setMobileAnatHud(!stage.classList.contains('mob-hud-open'));
+    });
+  }
+  if (btnAnatMobileClose) {
+    btnAnatMobileClose.addEventListener('click', () => setMobileAnatHud(false));
+  }
+
   function triggerHeartBurst() {
     aState.heartBoost = 1.0;
     const rect = stage.getBoundingClientRect();
@@ -497,10 +513,23 @@
     }
   }
 
+  // Multi-touch pinch-to-zoom + 1-finger orbit/X-ray tracking
+  const activePointers = new Map();
+  let pinchStartDist = 0;
+  let pinchStartCam = 6.45;
+
   stage.addEventListener('pointerdown', e => {
     if (!aState.active) return;
-    if (e.target.closest('.anat-hud-panel, .toy-dock, .anat-top-chips')) return;
+    if (e.target.closest('.anat-hud-panel, .toy-dock, .anat-top-chips, .anat-hud-drawer')) return;
     stage.setPointerCapture(e.pointerId);
+    activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (activePointers.size === 2) {
+      const pts = [...activePointers.values()];
+      pinchStartDist = Math.max(10, Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y));
+      pinchStartCam = aState.tgtCamDist;
+      aState.dragging = false;
+      return;
+    }
     aState.dragging = true;
     aState.lastX = e.clientX;
     aState.lastY = e.clientY;
@@ -512,6 +541,16 @@
 
   stage.addEventListener('pointermove', e => {
     if (!aState.active) return;
+    if (activePointers.has(e.pointerId)) {
+      activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    }
+    if (activePointers.size === 2) {
+      const pts = [...activePointers.values()];
+      const curDist = Math.max(10, Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y));
+      const ratio = pinchStartDist / curDist;
+      aState.tgtCamDist = Math.max(2.6, Math.min(8.5, pinchStartCam * ratio));
+      return;
+    }
     updateLensFromPointer(e.clientX, e.clientY);
     if (!aState.dragging) return;
     const dx = e.clientX - aState.lastX;
@@ -522,9 +561,12 @@
     aState.tgtRotX = Math.max(-0.52, Math.min(0.52, aState.tgtRotX + dy * 0.0055));
   });
 
-  stage.addEventListener('pointerup', e => {
+  function onPointerEnd(e) {
+    activePointers.delete(e.pointerId);
     if (!aState.active) return;
+    const wasDragging = aState.dragging;
     aState.dragging = false;
+    if (!wasDragging || activePointers.size > 0) return;
     const elapsed = performance.now() - aState.downTime;
     const moved = Math.hypot(e.clientX - aState.downX, e.clientY - aState.downY);
     if (elapsed < 260 && moved < 10) {
@@ -537,7 +579,9 @@
       const sy = e.clientY - rect.top;
       if (hp && Math.hypot(sx - hp[0], sy - hp[1]) < 95) triggerHeartBurst();
     }
-  });
+  }
+  stage.addEventListener('pointerup', onPointerEnd);
+  stage.addEventListener('pointercancel', onPointerEnd);
 
   stage.addEventListener('wheel', e => {
     if (!aState.active) return;
@@ -558,10 +602,19 @@
   }
   window.addEventListener('resize', resize);
 
-  function buildCurrentVP(cw, ch) {
+  function getResponsiveCam(cw, ch) {
     const aspect = Math.max(0.4, cw / Math.max(1, ch));
+    // Smoothly pull back on narrow portrait phones so all 9 exploded slices fit cleanly inside screen width
+    const portraitBoost = aspect < 0.92 ? (1.0 + (0.92 - Math.max(0.42, aspect)) * (0.65 + 0.55 * aState.explode)) : 1.0;
+    const mobHudOpen = cw <= 960 && stage.classList.contains('mob-hud-open');
+    const camY = mobHudOpen ? 0.52 : (cw <= 960 ? 0.22 : 0.14);
+    return { aspect, effDist: aState.camDist * portraitBoost, camY };
+  }
+
+  function buildCurrentVP(cw, ch) {
+    const { aspect, effDist, camY } = getResponsiveCam(cw, ch);
     const proj = mat4Perspective(42 * Math.PI / 180, aspect, 0.1, 35.0);
-    const view = mat4Mul(mat4Translate(0, 0.14, -aState.camDist), mat4Mul(mat4RotX(aState.rotX), mat4RotY(aState.rotY)));
+    const view = mat4Mul(mat4Translate(0, camY, -effDist), mat4Mul(mat4RotX(aState.rotX), mat4RotY(aState.rotY)));
     return mat4Mul(proj, view);
   }
 
@@ -623,10 +676,10 @@
 
     aState.scanV = 0.14 + (Math.sin(t * 0.85) * 0.5 + 0.5) * 0.72;
 
-    const aspect = Math.max(0.4, cw / ch);
+    const { aspect, effDist, camY } = getResponsiveCam(cw, ch);
     const proj = mat4Perspective(42 * Math.PI / 180, aspect, 0.1, 35.0);
     const view = mat4Mul(
-      mat4Translate(0, 0.14, -aState.camDist),
+      mat4Translate(0, camY, -effDist),
       mat4Mul(mat4RotX(aState.rotX + idleX), mat4RotY(aState.rotY + idleY))
     );
     const vp = mat4Mul(proj, view);
@@ -760,12 +813,13 @@
     // Clean Non-Overlapping Museum Index Callouts (anchored cleanly along TOP & BOTTOM borders of each 3D slice!)
     if (aState.showLabels && aState.explode > 0.28) {
       const lblAlpha = Math.min(1, (aState.explode - 0.28) * 2.6);
+      const isCompact = cw < 720;
       hud.save();
       hud.globalAlpha = lblAlpha;
       layerObjs.forEach((l, idx) => {
         if (!l.visible) return;
         const z = l.zBase * aState.explode;
-        if (l.labelDir === 'right') {
+        if (l.labelDir === 'right' && !isCompact) {
           const anchorPt = projectPoint(vp, hw, 0.25, z, cw, ch);
           if (!anchorPt) return;
           const ax = anchorPt[0];
@@ -788,34 +842,40 @@
           hud.fillText(l.zh, tx + 8, ay + 11);
           return;
         }
-        const isTop = l.labelDir === 'top';
+        const isTop = l.labelDir === 'right' ? false : (l.labelDir === 'top');
         const anchorPt = projectPoint(vp, 0, isTop ? hh : -hh, z, cw, ch);
         if (!anchorPt) return;
 
-        const stagger = (idx % 2) * 14;
-        const stem = (isTop ? -1 : 1) * (24 + stagger);
+        // Clean alternating high/low tiers separately for top & bottom groups so adjacent labels never touch on 390px phones
+        const groupRank = isTop ? Math.floor((idx - 1) / 2) : Math.floor(idx / 2);
+        const stagger = isCompact ? ((groupRank % 2) * 30) : ((groupRank % 2) * 16);
+        const stem = (isTop ? -1 : 1) * ((isCompact ? 14 : 24) + stagger);
         const ax = anchorPt[0];
         const ay = anchorPt[1];
-        const ty = isTop ? Math.max(82, ay + stem) : Math.min(ch - 102, ay + stem);
+        const minTop = isCompact ? 28 : 82;
+        const maxBot = isCompact ? (ch - 96) : (ch - 102);
+        const ty = isTop ? Math.max(minTop, ay + stem) : Math.min(maxBot, ay + stem);
+        const tx = Math.max(38, Math.min(cw - 38, ax));
 
         hud.strokeStyle = l.id === 'heart' ? 'rgba(255, 110, 185, 0.85)' : 'rgba(186, 212, 255, 0.55)';
         hud.lineWidth = 1.1;
         hud.beginPath();
         hud.moveTo(ax, ay);
-        hud.lineTo(ax, ty);
+        hud.lineTo(tx, ty);
         hud.stroke();
 
         hud.fillStyle = l.id === 'heart' ? '#ff69b4' : '#dbe8ff';
-        hud.beginPath(); hud.arc(ax, ay, 2.6, 0, Math.PI * 2); hud.fill();
+        hud.beginPath(); hud.arc(ax, ay, 2.4, 0, Math.PI * 2); hud.fill();
 
         hud.textAlign = 'center';
-        hud.font = '700 9.5px "Inter", system-ui, sans-serif';
+        hud.font = isCompact ? '700 8.5px "Inter", system-ui, sans-serif' : '700 9.5px "Inter", system-ui, sans-serif';
         hud.fillStyle = l.id === 'heart' ? '#ff9bc9' : '#9fc0ff';
-        hud.fillText(`${l.code}`, ax, isTop ? ty - 14 : ty + 11);
+        hud.fillText(`${l.code}`, tx, isTop ? ty - 12 : ty + 10);
 
-        hud.font = '500 10.5px "PingFang SC", "Microsoft YaHei", sans-serif';
+        hud.font = isCompact ? '500 9.5px "PingFang SC", "Microsoft YaHei", sans-serif' : '500 10.5px "PingFang SC", "Microsoft YaHei", sans-serif';
         hud.fillStyle = '#edf3ff';
-        hud.fillText(l.zh, ax, isTop ? ty - 3 : ty + 23);
+        const shortZh = isCompact ? l.zh.split(' · ')[0] : l.zh;
+        hud.fillText(shortZh, tx, isTop ? ty - 2 : ty + 21);
       });
       hud.restore();
     }

@@ -950,55 +950,309 @@ input[type="range"]::-webkit-slider-thumb {
   padding-top: 7px;
 }
 
+.mobile-only-pill,
+.mobile-pro-bar,
+.anat-mobile-drawer-head {
+  display: none;
+}
+
+.anat-hud-drawer {
+  display: contents;
+}
+
+.mob-close-btn {
+  appearance: none;
+  border: 1px solid rgba(244, 92, 162, 0.45);
+  background: rgba(244, 92, 162, 0.16);
+  color: #ffe8f3;
+  font-size: 11.5px;
+  font-weight: 600;
+  padding: 4px 10px;
+  border-radius: 999px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
 @media (max-width: 960px) {
+  .mobile-only-pill {
+    display: inline-flex;
+  }
+
+  /* Compact, crisp 2-row mobile topbar */
   .topbar {
     flex-direction: column;
-    align-items: flex-start;
-    padding: 8px 12px;
-    gap: 8px;
+    align-items: stretch;
+    padding: 8px 10px 7px;
+    gap: 6px;
+  }
+  .brand {
+    width: 100%;
+    justify-content: space-between;
+    gap: 6px;
+  }
+  .brand-dot {
+    display: none;
+  }
+  .brand-text h1 {
+    font-size: 13.5px;
+    white-space: nowrap;
+  }
+  .brand-sub {
+    display: none;
+  }
+  .scene-switch {
+    margin-left: auto;
+    padding: 2px;
+  }
+  .scene-tab {
+    font-size: 11.5px;
+    padding: 5px 10px;
+  }
+  .fps-badge {
+    font-size: 10px;
+    padding: 3px 7px;
+    white-space: nowrap;
   }
   .top-toggles {
-    justify-content: flex-start;
+    justify-content: space-between;
     overflow-x: auto;
     width: 100%;
     flex-wrap: nowrap;
+    gap: 4px;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
   }
+  .top-toggles::-webkit-scrollbar { display: none; }
+  .pill, .bpm-pill {
+    font-size: 10.5px;
+    padding: 4.5px 7.5px;
+    flex-shrink: 0;
+  }
+
+  /* Mobile Scene 1: Bottom-sheet Pro Drawer (keeps Dudu 100% visible on top!) */
   .workspace {
     grid-template-columns: 1fr !important;
   }
+  .mobile-pro-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    position: absolute;
+    left: 10px;
+    right: 10px;
+    bottom: calc(38vh + 72px + env(safe-area-inset-bottom, 0px));
+    z-index: 27;
+    padding: 6px 8px;
+    border-radius: 14px 14px 0 0;
+    background: rgba(11, 16, 33, 0.94);
+    border: 1px solid rgba(164, 194, 255, 0.24);
+    border-bottom: none;
+    backdrop-filter: blur(18px);
+    box-shadow: 0 -8px 28px rgba(0, 0, 0, 0.45);
+    transition: opacity 0.22s ease, transform 0.24s ease;
+  }
+  #app.play-mode .mobile-pro-bar {
+    opacity: 0;
+    pointer-events: none;
+    transform: translateY(20px);
+  }
+  .mobile-pro-tabs {
+    display: flex;
+    gap: 5px;
+    flex: 1;
+  }
+  .mob-tab {
+    appearance: none;
+    flex: 1;
+    border: 1px solid rgba(164, 194, 255, 0.16);
+    background: rgba(255, 255, 255, 0.04);
+    color: #b7c6ea;
+    font-size: 12px;
+    font-weight: 600;
+    padding: 6px 8px;
+    border-radius: 10px;
+    cursor: pointer;
+    transition: all 0.18s ease;
+  }
+  .mob-tab.active {
+    background: linear-gradient(135deg, rgba(244, 92, 162, 0.36), rgba(82, 139, 255, 0.30));
+    border-color: rgba(255, 168, 212, 0.65);
+    color: #ffffff;
+  }
+
   .left-panel,
   .right-panel {
     position: absolute;
-    top: 0;
-    bottom: 72px;
-    width: min(295px, 84vw);
-    z-index: 25;
+    left: 10px;
+    right: 10px;
+    top: auto;
+    bottom: calc(72px + env(safe-area-inset-bottom, 0px));
+    width: auto;
+    height: 38vh;
+    z-index: 26;
+    border: 1px solid rgba(164, 194, 255, 0.24);
+    border-top: 1px solid rgba(164, 194, 255, 0.12);
+    border-radius: 0 0 16px 16px;
+    background: rgba(9, 14, 29, 0.92);
+    box-shadow: 0 12px 36px rgba(0, 0, 0, 0.55);
+    transition: opacity 0.22s ease, transform 0.24s ease;
   }
-  .right-panel {
-    right: 0;
-    left: auto;
+  .left-panel {
+    padding: 10px;
   }
-  #app.play-mode .left-panel { transform: translateX(-105%); }
-  #app.play-mode .right-panel { transform: translateX(105%); }
+  .left-panel .btn-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+  }
+  .left-panel .mode-btn {
+    padding: 7px 10px;
+    font-size: 12px;
+    text-align: center;
+  }
+  .left-panel .hints-card {
+    display: none;
+  }
+  .right-panel .panel-header {
+    padding: 8px 12px;
+    font-size: 12px;
+  }
+  .right-panel .panel-scroll {
+    padding: 10px 12px 16px;
+    gap: 10px;
+  }
+
+  /* Show ONLY the active tab panel on mobile */
+  #app:not(.play-mode):not(.mob-pro-right) .right-panel {
+    opacity: 0;
+    pointer-events: none;
+    transform: translateY(16px);
+  }
+  #app:not(.play-mode).mob-pro-right .left-panel {
+    opacity: 0;
+    pointer-events: none;
+    transform: translateY(16px);
+  }
+  #app.play-mode .left-panel,
+  #app.play-mode .right-panel {
+    opacity: 0;
+    pointer-events: none;
+    transform: translateY(28px);
+  }
+
+  /* Mobile speech bubble: centered cleanly near top, never off-screen */
   .speech-bubble {
-    transform: translate(-50%, 6px) scale(0.95);
     top: 10px;
+    left: 50%;
+    max-width: calc(100vw - 32px);
+    padding: 8px 13px;
+    font-size: 12px;
+    border-radius: 14px;
+    transform: translate(-50%, 6px) scale(0.95);
   }
   .speech-bubble.show {
     transform: translate(-50%, 0) scale(1);
   }
+
+  .jelly-toolbar {
+    top: 8px;
+    padding: 7px 10px;
+    gap: 6px;
+  }
+  .jelly-tip {
+    font-size: 10.5px;
+    text-align: center;
+  }
+
+  .interact-toast {
+    bottom: calc(74px + env(safe-area-inset-bottom, 0px));
+    max-width: calc(100vw - 24px);
+    text-align: center;
+    font-size: 11.5px;
+  }
+
   .toy-dock {
     width: calc(100% - 16px);
     justify-content: space-between;
     gap: 4px;
-    padding: 6px;
-    bottom: 10px;
+    padding: 5px;
+    bottom: calc(8px + env(safe-area-inset-bottom, 0px));
+    border-radius: 18px;
   }
   .toy-btn {
     flex: 1;
     flex-direction: column;
     gap: 2px;
-    padding: 6px 4px;
+    padding: 6px 3px;
     font-size: 10.5px;
+    border-radius: 13px;
+  }
+
+  /* Mobile Scene 2 (3D Crystal Anatomy): Hide HUD by default so 3D art is 100% unobstructed! */
+  .anat-hud-drawer {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    position: absolute;
+    left: 10px;
+    right: 10px;
+    bottom: calc(72px + env(safe-area-inset-bottom, 0px));
+    max-height: 40vh;
+    overflow-y: auto;
+    z-index: 25;
+    padding: 10px 12px 12px;
+    border-radius: 16px;
+    background: rgba(9, 14, 29, 0.93);
+    border: 1px solid rgba(164, 194, 255, 0.24);
+    backdrop-filter: blur(18px);
+    box-shadow: 0 12px 36px rgba(0, 0, 0, 0.58);
+    opacity: 0;
+    pointer-events: none;
+    transform: translateY(22px);
+    transition: opacity 0.22s ease, transform 0.24s ease;
+  }
+  .anatomy-stage.mob-hud-open .anat-hud-drawer {
+    opacity: 1;
+    pointer-events: auto;
+    transform: translateY(0);
+  }
+  .anat-mobile-drawer-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--pink-soft);
+    padding-bottom: 6px;
+    border-bottom: 1px solid rgba(164, 194, 255, 0.14);
+  }
+  .anat-hud-drawer .anat-hud-panel {
+    position: static;
+    width: 100%;
+    padding: 10px 11px;
+    background: rgba(18, 25, 48, 0.65);
+    order: 1;
+  }
+  .anat-hud-drawer .anat-top-chips {
+    position: static;
+    max-width: none;
+    width: 100%;
+    order: 2;
+  }
+  .anat-hud-drawer .anat-museum-tag {
+    display: none;
+  }
+  .anat-hud-drawer .anat-chip {
+    font-size: 10.5px;
+    padding: 4px 8px;
+  }
+
+  /* Polaroid modal fits cleanly on phone screens */
+  .polaroid-modal {
+    padding: 12px;
+  }
+  .polaroid-dialog img {
+    max-height: 76vh;
   }
 }

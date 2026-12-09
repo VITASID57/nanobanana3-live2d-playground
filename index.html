@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>DUDU · Live2D</title>
-  <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="style.css?v=2" />
 </head>
 <body>
   <div id="app" class="bg-starry play-mode">
@@ -34,6 +34,7 @@
         <span class="bpm-pill" id="anatBpmPill">💗 <b id="anatBpmVal">72 BPM</b></span>
         <button class="pill active" id="btnAnatLabels">解剖引线标注</button>
         <button class="pill" id="btnAnatHeart">✦ 心跳脉冲</button>
+        <button class="pill mobile-only-pill" id="btnAnatMobileHud">🎛️ 图层与调节</button>
       </div>
     </header>
 
@@ -42,6 +43,15 @@
 
     <!-- Main workspace (Scene 1: Half-body Live2D Interactive Room) -->
     <main class="workspace" id="live2dWorkspace">
+      <!-- Mobile-only Pro Sheet switcher bar (shown only on mobile when Pro Panel is open) -->
+      <div class="mobile-pro-bar" id="mobileProBar">
+        <div class="mobile-pro-tabs">
+          <button class="mob-tab active" data-mobtab="left">🎭 表情与动作</button>
+          <button class="mob-tab" data-mobtab="right">🎛️ 参数与图层</button>
+        </div>
+        <button class="mob-close-btn" id="btnMobileProClose" title="收起专业面板">✕ 收起</button>
+      </div>
+
       <!-- Left sidebar: Expressions & Motions (collapsed by default in share/play mode) -->
       <aside class="panel left-panel" id="leftPanel">
         <section class="card">
@@ -260,7 +270,7 @@
           </section>
 
           <section class="slider-group">
-            <div class="group-title">透明图层 (15 LAYERS)</div>
+            <div class="group-title">透明图层 (17 LAYERS)</div>
             <div class="layer-list" id="layerList"></div>
           </section>
         </div>
@@ -272,25 +282,32 @@
       <canvas id="anatGlCanvas"></canvas>
       <canvas id="anatHudCanvas"></canvas>
 
-      <!-- Top-left subtle gallery title & layer toggles -->
-      <div class="anat-top-chips">
-        <div class="anat-museum-tag">EXHIBITION 02 · DUAL-TONE CRYSTAL ANATOMY</div>
-        <div class="anat-layer-chips" id="anatLayerToggles"></div>
-      </div>
+      <!-- Scene 2 HUD Drawer Container (floating corners on desktop, clean bottom sheet on mobile) -->
+      <div class="anat-hud-drawer" id="anatHudDrawer">
+        <div class="anat-mobile-drawer-head">
+          <span>🧊 琉璃解剖 · 图层与参数</span>
+          <button class="mob-close-btn" id="btnAnatMobileClose">✕ 收起</button>
+        </div>
+        <!-- Top-left subtle gallery title & layer toggles -->
+        <div class="anat-top-chips">
+          <div class="anat-museum-tag">EXHIBITION 02 · DUAL-TONE CRYSTAL ANATOMY</div>
+          <div class="anat-layer-chips" id="anatLayerToggles"></div>
+        </div>
 
-      <!-- Compact floating sliders for depth explode & armor opacity -->
-      <div class="anat-hud-panel">
-        <div class="anat-slider">
-          <label>3D 解构深度</label>
-          <input type="range" id="anatExplode" min="0" max="100" step="1" value="100" />
-          <span id="vAnatExplode">100%</span>
+        <!-- Compact floating sliders for depth explode & armor opacity -->
+        <div class="anat-hud-panel">
+          <div class="anat-slider">
+            <label>3D 解构深度</label>
+            <input type="range" id="anatExplode" min="0" max="100" step="1" value="100" />
+            <span id="vAnatExplode">100%</span>
+          </div>
+          <div class="anat-slider">
+            <label>外装透明度</label>
+            <input type="range" id="anatArmorAlpha" min="0" max="100" step="1" value="100" />
+            <span id="vAnatArmor">100%</span>
+          </div>
+          <div class="anat-subhint">拖动旋转 3D 视角 · 双指/滚轮缩放 · 点击水晶心脏加速心跳</div>
         </div>
-        <div class="anat-slider">
-          <label>外装透明度</label>
-          <input type="range" id="anatArmorAlpha" min="0" max="100" step="1" value="100" />
-          <span id="vAnatArmor">100%</span>
-        </div>
-        <div class="anat-subhint">左键拖动旋转 3D 视角 · 滚轮缩放 · 点击水晶心脏加速心跳</div>
       </div>
 
       <!-- Bottom Exhibition Mode Dock -->
@@ -326,8 +343,8 @@
     </div>
   </div>
 
-  <script src="engine.js"></script>
-  <script src="anatomy.js"></script>
+  <script src="engine.js?v=2"></script>
+  <script src="anatomy.js?v=2"></script>
   <script>
     (() => {
       const liveWs = document.getElementById('live2dWorkspace');

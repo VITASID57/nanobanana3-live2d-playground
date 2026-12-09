@@ -1,0 +1,17 @@
+# Intermediate debug / preview assets (keep only final RGBA parts)
+assets/debug_*.png
+assets/compare_*.png
+assets/composite_*.png
+assets/final_*.png
+assets/neck_*.png
+assets/original*.png
+assets/layer_*.png
+assets/anatomy/full_*_orig.png
+assets/anatomy/debug_*.png
+assets/anatomy/anat_organs_full.png
+assets/anatomy/anat_bg.png
+assets/anatomy/anat_lungs_veins.png
+assets/anatomy/anat_skeleton.png
+build_parts.py
+.DS_Store
+Thumbs.db

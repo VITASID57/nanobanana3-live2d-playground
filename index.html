@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>DUDU · Live2D</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="app" class="bg-starry play-mode">
+    <!-- Top floating bar -->
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-dot"></span>
+        <div class="brand-text">
+          <h1>DUDU · Live2D</h1>
+          <span class="brand-sub">Nano Banana 3 · Dual-Scene Art</span>
+        </div>
+        <div class="scene-switch" id="sceneSwitch">
+          <button class="scene-tab active" data-scene="live2d">Live2D 互动</button>
+          <button class="scene-tab" data-scene="anatomy">琉璃解剖 3D</button>
+        </div>
+        <div class="fps-badge" id="fpsBadge">60 FPS</div>
+      </div>
+
+      <div class="top-toggles" id="live2dTopToggles">
+        <button class="pill active" id="btnGazeMode" title="切换视线跟随模式：全追随 / 仅眼神 / 关闭">👁️ 视线：全追随</button>
+        <button class="pill" id="btnMusic" title="导入本地 MP3 音乐，让星环随节拍跳动、人物卡点律动">🎵 音浪律动</button>
+        <button class="pill" id="btnBgMode" title="切换背景模式">背景：星芒暗夜</button>
+        <button class="pill" id="btnProPanel" title="展开/收起专业表情与参数调参面板">🎛️ 专业面板</button>
+      </div>
+
+      <div class="top-toggles hidden" id="anatomyTopToggles">
+        <span class="bpm-pill" id="anatBpmPill">💗 <b id="anatBpmVal">72 BPM</b></span>
+        <button class="pill active" id="btnAnatLabels">解剖引线标注</button>
+        <button class="pill" id="btnAnatHeart">✦ 心跳脉冲</button>
+      </div>
+    </header>
+
+    <!-- Hidden audio file picker for Music Rhythm Mode -->
+    <input type="file" id="musicFileInput" accept="audio/*" hidden />
+
+    <!-- Main workspace (Scene 1: Half-body Live2D Interactive Room) -->
+    <main class="workspace" id="live2dWorkspace">
+      <!-- Left sidebar: Expressions & Motions (collapsed by default in share/play mode) -->
+      <aside class="panel left-panel" id="leftPanel">
+        <section class="card">
+          <div class="card-title">表情 PRESET</div>
+          <div class="btn-grid" id="exprButtons">
+            <button class="mode-btn active" data-expr="default">冷艳平常</button>
+            <button class="mode-btn" data-expr="smirk">坏笑挑衅</button>
+            <button class="mode-btn" data-expr="shy">害羞泛粉</button>
+            <button class="mode-btn" data-expr="angry">气鼓鼓生气</button>
+            <button class="mode-btn" data-expr="wink">Wink 放电</button>
+            <button class="mode-btn" data-expr="surprised">惊讶微张</button>
+            <button class="mode-btn" data-expr="sleep">闭眼小憩</button>
+          </div>
+        </section>
+
+        <section class="card">
+          <div class="card-title">动作 MOTION</div>
+          <div class="btn-grid" id="motionButtons">
+            <button class="mode-btn" data-motion="nod">轻点头</button>
+            <button class="mode-btn" data-motion="tilt">歪头杀</button>
+            <button class="mode-btn" data-motion="talk">说话演示</button>
+            <button class="mode-btn" data-motion="breeze">星夜微风</button>
+            <button class="mode-btn" data-motion="bounce">Q 弹一下</button>
+          </div>
+        </section>
+
+        <section class="card">
+          <div class="card-title">高级开关</div>
+          <div class="mini-toggles">
+            <button class="pill active" id="btnAutoBlink">自动眨眼</button>
+            <button class="pill active" id="btnBreath">呼吸</button>
+            <button class="pill active" id="btnPhysics">物理演算</button>
+            <button class="pill active" id="btnBling">星芒特效</button>
+            <button class="pill" id="btnMesh">网格线框</button>
+            <button class="pill" id="btnMic">麦克风口型</button>
+            <button class="pill ghost" id="btnResetView">重置视角</button>
+          </div>
+        </section>
+
+        <section class="card hints-card">
+          <div class="card-title">玩法指南</div>
+          <ul class="hint-list">
+            <li><span>🐾 猫爪拍拍</span>拍胸口留浅粉爪印＋duangduang 弹，按住还能揉捏</li>
+            <li><span>🦂 小蝎子</span>身上爬行留星尘足迹＋怕痒痒发笑；点鼻尖蜇红鼻头；按住脸颊双钳往外扯捏脸！</li>
+            <li><span>🦴 琉璃骨骼 3D 展</span>切顶栏进入真 3D 解剖切片与 X 光星芒透视镜！</li>
+            <li><span>🎵 音浪律动</span>选或拖入 MP3，星环变音浪＋卡点点头</li>
+          </ul>
+        </section>
+      </aside>
+
+      <!-- Center live canvas stage -->
+      <section class="stage-wrap" id="stageWrap">
+        <canvas id="bgFxCanvas"></canvas>
+        <canvas id="glCanvas"></canvas>
+        <canvas id="fgFxCanvas"></canvas>
+
+        <!-- Speech bubble (positioned gracefully near upper-right of character) -->
+        <div class="speech-bubble" id="speechBubble">
+          <span class="speech-text" id="speechText"></span>
+        </div>
+
+        <!-- Camera shutter flash overlay -->
+        <div class="shutter-flash" id="shutterFlash"></div>
+
+        <!-- Jelly Zone Editor Floating Toolbar -->
+        <div class="jelly-toolbar hidden" id="jellyToolbar">
+          <span class="jelly-tip">空白处拖动<b>画新 Q 弹圈</b> · 拖圆心移动 · 拖蓝点改大小 · 双击删除</span>
+          <div class="jelly-actions">
+            <button class="pill" id="btnJellyReset">还原默认胸口双区</button>
+            <button class="pill" id="btnJellyClear">清空</button>
+            <button class="pill active" id="btnJellyDone">完成，开始拍！</button>
+          </div>
+        </div>
+
+        <!-- Music Player Mini Pill (when audio loaded) -->
+        <div class="music-pill hidden" id="musicPill">
+          <span class="music-dot"></span>
+          <span class="music-name" id="musicName">音浪律动中</span>
+          <button class="music-ctl" id="btnMusicPlayPause">暂停</button>
+          <button class="music-ctl" id="btnMusicStop">关闭</button>
+        </div>
+
+        <!-- 3D Exploded Layer Overlay -->
+        <div class="explode-stage hidden" id="explodeStage">
+          <div class="explode-hint">拖动旋转 3D 透明图层 · 滚轮缩放 · 点击「3D 拆层」返回</div>
+          <div class="explode-scene" id="explodeScene"></div>
+        </div>
+
+        <!-- Subtle floating toast -->
+        <div class="interact-toast" id="interactToast"></div>
+
+        <!-- Bottom Floating Interactive Toy Dock -->
+        <div class="toy-dock" id="toyDock">
+          <button class="toy-btn active" data-tool="paw" title="猫爪拍拍：拍胸口留浅粉爪印＋duangduang弹，也能摸头、拽辫子、点吊坠">
+            <span class="toy-ico">🐾</span>
+            <span class="toy-lbl">猫爪拍拍</span>
+          </button>
+          <button class="toy-btn" data-tool="scorpion" title="黑色小蝎子：身上爬行留星尘足迹＋怕痒笑；点鼻尖蜇红鼻头；按住脸颊用双钳往外扯捏脸！">
+            <span class="toy-ico">🦂</span>
+            <span class="toy-lbl">小蝎子</span>
+          </button>
+          <button class="toy-btn" data-tool="jellyEdit" title="自由圈定或调整任意部位的 Q 弹果冻变形区">
+            <span class="toy-ico">✨</span>
+            <span class="toy-lbl">圈 Q 弹区</span>
+          </button>
+          <button class="toy-btn snap-btn" id="btnSnap" title="咔嚓生成暗夜星芒拍立得纪念图一键保存">
+            <span class="toy-ico">📸</span>
+            <span class="toy-lbl">拍立得</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- Right sidebar: Sliders & Layers -->
+      <aside class="panel right-panel" id="rightPanel">
+        <div class="panel-header">
+          <span>参数控制</span>
+          <button class="mini-btn" id="btnResetParams">全部重置</button>
+        </div>
+
+        <div class="panel-scroll">
+          <section class="slider-group">
+            <div class="group-title">头 · 颜角度 (ANGLE)</div>
+            <div class="slider-row">
+              <label>颜 X (左右)</label>
+              <input type="range" id="pHeadX" min="-25" max="25" step="0.1" value="0" />
+              <span class="val" id="vHeadX">0.0</span>
+            </div>
+            <div class="slider-row">
+              <label>颜 Y (上下)</label>
+              <input type="range" id="pHeadY" min="-20" max="20" step="0.1" value="0" />
+              <span class="val" id="vHeadY">0.0</span>
+            </div>
+            <div class="slider-row">
+              <label>颜 Z (歪头)</label>
+              <input type="range" id="pHeadZ" min="-20" max="20" step="0.1" value="0" />
+              <span class="val" id="vHeadZ">0.0</span>
+            </div>
+          </section>
+
+          <section class="slider-group">
+            <div class="group-title">目 · 表情 (EYES &amp; FACE)</div>
+            <div class="slider-row">
+              <label>左眼开合</label>
+              <input type="range" id="pEyeL" min="0" max="1" step="0.01" value="1" />
+              <span class="val" id="vEyeL">1.00</span>
+            </div>
+            <div class="slider-row">
+              <label>右眼开合</label>
+              <input type="range" id="pEyeR" min="0" max="1" step="0.01" value="1" />
+              <span class="val" id="vEyeR">1.00</span>
+            </div>
+            <div class="slider-row">
+              <label>视线 X</label>
+              <input type="range" id="pGazeX" min="-1" max="1" step="0.01" value="0" />
+              <span class="val" id="vGazeX">0.00</span>
+            </div>
+            <div class="slider-row">
+              <label>视线 Y</label>
+              <input type="range" id="pGazeY" min="-1" max="1" step="0.01" value="0" />
+              <span class="val" id="vGazeY">0.00</span>
+            </div>
+            <div class="slider-row">
+              <label>圆点眉表情</label>
+              <input type="range" id="pBrow" min="-1" max="1" step="0.01" value="0" />
+              <span class="val" id="vBrow">0.00</span>
+            </div>
+            <div class="slider-row">
+              <label>嘴部开合</label>
+              <input type="range" id="pMouthOpen" min="0" max="1" step="0.01" value="0" />
+              <span class="val" id="vMouthOpen">0.00</span>
+            </div>
+            <div class="slider-row">
+              <label>嘴角弧度</label>
+              <input type="range" id="pMouthSmile" min="-1" max="1" step="0.01" value="0" />
+              <span class="val" id="vMouthSmile">0.00</span>
+            </div>
+            <div class="slider-row">
+              <label>害羞腮红</label>
+              <input type="range" id="pBlush" min="0" max="1" step="0.01" value="0.15" />
+              <span class="val" id="vBlush">0.15</span>
+            </div>
+          </section>
+
+          <section class="slider-group">
+            <div class="group-title">体 · 物理 (BODY &amp; PHYSICS)</div>
+            <div class="slider-row">
+              <label>身体重心</label>
+              <input type="range" id="pBodyX" min="-10" max="10" step="0.1" value="0" />
+              <span class="val" id="vBodyX">0.0</span>
+            </div>
+            <div class="slider-row">
+              <label>呼吸幅度</label>
+              <input type="range" id="pBreathAmp" min="0" max="1.8" step="0.05" value="1" />
+              <span class="val" id="vBreathAmp">1.00</span>
+            </div>
+            <div class="slider-row">
+              <label>双辫摇晃</label>
+              <input type="range" id="pBraidPhys" min="0" max="2" step="0.05" value="1" />
+              <span class="val" id="vBraidPhys">1.00</span>
+            </div>
+            <div class="slider-row">
+              <label>Q 弹软度</label>
+              <input type="range" id="pBustPhys" min="0" max="2.0" step="0.05" value="1.10" />
+              <span class="val" id="vBustPhys">1.10</span>
+            </div>
+            <div class="slider-row">
+              <label>星夜风力</label>
+              <input type="range" id="pWind" min="0" max="1.5" step="0.02" value="0.18" />
+              <span class="val" id="vWind">0.18</span>
+            </div>
+            <div class="slider-row">
+              <label>星芒闪耀</label>
+              <input type="range" id="pBlingAmp" min="0" max="2" step="0.05" value="1.15" />
+              <span class="val" id="vBlingAmp">1.15</span>
+            </div>
+          </section>
+
+          <section class="slider-group">
+            <div class="group-title">透明图层 (15 LAYERS)</div>
+            <div class="layer-list" id="layerList"></div>
+          </section>
+        </div>
+      </aside>
+    </main>
+
+    <!-- Scene 2: Full-Body Crystal Skeleton & Gemstone Organs 3D Art Specimen Gallery -->
+    <section class="anatomy-stage hidden" id="anatomyStage">
+      <canvas id="anatGlCanvas"></canvas>
+      <canvas id="anatHudCanvas"></canvas>
+
+      <!-- Top-left subtle gallery title & layer toggles -->
+      <div class="anat-top-chips">
+        <div class="anat-museum-tag">EXHIBITION 02 · DUAL-TONE CRYSTAL ANATOMY</div>
+        <div class="anat-layer-chips" id="anatLayerToggles"></div>
+      </div>
+
+      <!-- Compact floating sliders for depth explode & armor opacity -->
+      <div class="anat-hud-panel">
+        <div class="anat-slider">
+          <label>3D 解构深度</label>
+          <input type="range" id="anatExplode" min="0" max="100" step="1" value="100" />
+          <span id="vAnatExplode">100%</span>
+        </div>
+        <div class="anat-slider">
+          <label>外装透明度</label>
+          <input type="range" id="anatArmorAlpha" min="0" max="100" step="1" value="100" />
+          <span id="vAnatArmor">100%</span>
+        </div>
+        <div class="anat-subhint">左键拖动旋转 3D 视角 · 滚轮缩放 · 点击水晶心脏加速心跳</div>
+      </div>
+
+      <!-- Bottom Exhibition Mode Dock -->
+      <div class="toy-dock" id="anatModeDock">
+        <button class="toy-btn active" data-amode="explode" title="9 层暗黑琉璃标本在真 3D 空间优雅展开">
+          <span class="toy-ico">🧊</span>
+          <span class="toy-lbl">3D 切片展开</span>
+        </button>
+        <button class="toy-btn" data-amode="xray" title="鼠标移动变成发光星芒 X 光透视镜，扫哪透哪">
+          <span class="toy-ico">🔮</span>
+          <span class="toy-lbl">X 光透视镜</span>
+        </button>
+        <button class="toy-btn" data-amode="scan" title="自动上下星芒激光扫描透视骨骼与宝石脏器">
+          <span class="toy-ico">⚡</span>
+          <span class="toy-lbl">激光扫描</span>
+        </button>
+        <button class="toy-btn" data-amode="crystal" title="褪去外衣，纯赏蓝白水晶骨骼与跳动的玫粉心脏">
+          <span class="toy-ico">💎</span>
+          <span class="toy-lbl">纯琉璃解剖</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- Polaroid Snapshot Preview Modal -->
+    <div class="polaroid-modal hidden" id="polaroidModal">
+      <div class="polaroid-dialog">
+        <img id="polaroidImg" alt="Dudu Polaroid Snapshot" />
+        <div class="polaroid-actions">
+          <a class="pill active" id="btnPolaroidSave" download="dudu-live2d-polaroid.png">保存拍立得 PNG</a>
+          <button class="pill" id="btnPolaroidClose">继续玩</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="engine.js"></script>
+  <script src="anatomy.js"></script>
+  <script>
+    (() => {
+      const liveWs = document.getElementById('live2dWorkspace');
+      const anatSt = document.getElementById('anatomyStage');
+      const liveTop = document.getElementById('live2dTopToggles');
+      const anatTop = document.getElementById('anatomyTopToggles');
+      const tabs = document.querySelectorAll('#sceneSwitch .scene-tab');
+
+      function switchScene(name) {
+        const isAnat = name === 'anatomy';
+        tabs.forEach(b => b.classList.toggle('active', b.dataset.scene === name));
+        liveWs.classList.toggle('hidden-scene', isAnat);
+        anatSt.classList.toggle('hidden', !isAnat);
+        liveTop.classList.toggle('hidden', isAnat);
+        anatTop.classList.toggle('hidden', !isAnat);
+        if (window.DuduLive2D) window.DuduLive2D.setPaused(isAnat);
+        if (window.DuduAnatomy) window.DuduAnatomy.setActive(isAnat);
+      }
+
+      tabs.forEach(btn => btn.addEventListener('click', () => switchScene(btn.dataset.scene)));
+      window.DuduSwitchScene = switchScene;
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,108 @@
+{
+  "width": 832,
+  "height": 1248,
+  "headPivot": [
+    426,
+    515
+  ],
+  "neckBase": [
+    426,
+    575
+  ],
+  "bodyPivot": [
+    426,
+    1248
+  ],
+  "braidLeftPivot": [
+    265,
+    65
+  ],
+  "braidRightPivot": [
+    570,
+    65
+  ],
+  "eyeLeft": {
+    "cx": 352,
+    "cy": 305.5,
+    "rx": 38,
+    "ry": 9.8,
+    "irisCx": 354.5,
+    "irisCy": 304.5
+  },
+  "eyeRight": {
+    "cx": 495.5,
+    "cy": 305.5,
+    "rx": 38,
+    "ry": 9.8,
+    "irisCx": 492.5,
+    "irisCy": 304.5
+  },
+  "browLeft": {
+    "cx": 381,
+    "cy": 266
+  },
+  "browRight": {
+    "cx": 468,
+    "cy": 266
+  },
+  "mouth": {
+    "cx": 431,
+    "cy": 434,
+    "rx": 46,
+    "ry": 18
+  },
+  "pendantCenter": {
+    "pivot": [
+      430,
+      640
+    ],
+    "cx": 430,
+    "cy": 698,
+    "r": 68
+  },
+  "charmLeft": {
+    "pivot": [
+      62,
+      912
+    ],
+    "cx": 62,
+    "cy": 958,
+    "r": 55
+  },
+  "charmRight": {
+    "pivot": [
+      785,
+      912
+    ],
+    "cx": 785,
+    "cy": 958,
+    "r": 55
+  },
+  "bustLeft": {
+    "cx": 305,
+    "cy": 810,
+    "r": 150
+  },
+  "bustRight": {
+    "cx": 548,
+    "cy": 810,
+    "r": 150
+  },
+  "layers": [
+    "bg",
+    "body",
+    "braid_left",
+    "braid_right",
+    "face_blank",
+    "sclera_left",
+    "iris_left",
+    "eye_frame_left",
+    "sclera_right",
+    "iris_right",
+    "eye_frame_right",
+    "brow_left",
+    "brow_right",
+    "mouth",
+    "hair_front"
+  ]
+}

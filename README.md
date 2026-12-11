@@ -58,6 +58,8 @@ python -m http.server 8765
 
 浏览器访问 `http://localhost:8765/` 即可试玩双幕完整体验。
 
+> **兼容外部播放器**：`assets/rig_config.json` 及 `assets/parts/`（含手绘闭眼层）也可直接拖入开源 WebGL2 播放器 [LivLiv Player](https://github.com/livliv-dev/player) 的 [在线导入页](https://livliv-dev.github.io/player/example/import.html)（`@livliv-dev/player/import`，Apache-2.0）进行网页嵌入、音频/文本口型同步、面捕与 `.livliv` 导出。
+
 ## 📄 License
 
 MIT License
